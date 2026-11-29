@@ -1,4 +1,5 @@
 import { Check, LogOut, RefreshCw } from 'lucide-react';
+import { Link } from 'react-router';
 import { useAccount } from '../../Hooks/useAuth.js';
 import { PageShell } from '../components/PageShell.jsx';
 import { ErrorMessage, Spinner } from '../components/Feedback.jsx';
@@ -7,10 +8,13 @@ export function AccountPage() {
   const { user, pending, error, notice, logout, reloadProfile } = useAccount();
   return (
     <PageShell headerAction={
+      <>
+      <Link to="/chat" className="button-secondary text-xs">Open chat</Link>
       <button onClick={logout} disabled={Boolean(pending)} className="button-secondary px-3 text-xs sm:px-4">
         {pending === 'logout' ? <Spinner /> : <LogOut size={15} />}
         {pending === 'logout' ? 'Signing out' : 'Sign out'}
       </button>
+      </>
     }>
       <div className="mx-auto w-full max-w-[640px]">
         <div className="mb-8">

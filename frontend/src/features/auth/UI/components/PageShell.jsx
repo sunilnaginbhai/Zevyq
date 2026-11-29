@@ -13,14 +13,14 @@ function getStoredTheme() {
   return themeOptions.some(({ value }) => value === savedTheme) ? savedTheme : 'system';
 }
 
-function ThemeControl() {
+export function ThemeControl({ compact = false }) {
   const [theme, setTheme] = useState(getStoredTheme);
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
   const optionRefs = useRef([]);
   const menuId = useId();
-  const ThemeIcon = theme === 'dark' ? Moon : theme === 'light' ? Sun : Monitor;
+  const ThemeIcon = theme === 'dark' ? (compact ? Sun : Moon) : theme === 'light' ? (compact ? Moon : Sun) : Monitor;
 
   useEffect(() => {
     const media = window.matchMedia?.('(prefers-color-scheme: dark)');
@@ -104,17 +104,17 @@ function ThemeControl() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={menuId}
-        className="theme-trigger inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-xs text-ink transition-colors hover:bg-surface-hover"
+        className={compact ? 'chat-icon-button' : 'theme-trigger inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-xs text-ink transition-colors hover:bg-surface-hover'}
         onClick={() => setOpen((isOpen) => !isOpen)}
         onKeyDown={handleTriggerKeyDown}
       >
-        <ThemeIcon size={16} aria-hidden="true" className="text-muted" />
-        <span>{themeOptions.find(({ value }) => value === theme)?.label}</span>
-        <ChevronDown
+        <ThemeIcon size={compact ? 20 : 16} aria-hidden="true" className="text-muted" />
+        {!compact && <span>{themeOptions.find(({ value }) => value === theme)?.label}</span>}
+        {!compact && <ChevronDown
           size={16}
           aria-hidden="true"
           className={`text-muted transition-transform ${open ? 'rotate-180' : ''}`}
-        />
+        />}
       </button>
       {open && (
         <div

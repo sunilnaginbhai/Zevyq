@@ -2,9 +2,10 @@
 
 **Intelligence without limits.**
 
-A calm, authentication-only starting point for a future multi-model AI chat app.
-Includes registration, login, rotating sessions, a protected account page, and logout.
-No chat, OAuth, email verification, or password-reset functionality is implemented.
+A calm AI chat workspace with registration, login, rotating sessions, a protected
+account page, conversation history, and streamed replies. Open **Chat** from your
+account at `/chat`; saved conversations have their own `/chat/:conversationId` URLs.
+OAuth, email verification, and password-reset functionality are not implemented.
 
 ## Run locally
 
@@ -43,6 +44,11 @@ frontend/src/
     State/      Redux Toolkit auth slice
     Hooks/      form state, validation, API orchestration, session lifecycle
     UI/         pages and presentational components
+  features/chat/
+    API/        authenticated history requests and POST SSE parsing
+    State/      conversation cache and isolated streaming state
+    Hooks/      request lifecycle, routing, cancellation and session integration
+    UI/         responsive chat workspace, composer and safe message rendering
 ```
 
 Future features should each own these same four frontend layers. UI components
@@ -55,7 +61,8 @@ TypeScript, declaration files, compilation, and `tsx`. No application service la
 
 ## Proxy, cookies, and sessions
 
-All browser requests use relative `/api/v1/auth` URLs. Vite forwards `/api`:
+Authentication uses relative `/api/v1/auth` URLs and chat uses
+`/api/v1/conversation`. Vite forwards `/api`:
 
 ```js
 server: {
@@ -103,6 +110,8 @@ MONGOMS_SYSTEM_BINARY="$(command -v mongod)" npm test
 Tests cover the auth lifecycle, generic credential errors, validation, safe
 response shapes, cookie options, token replay/concurrency, session revocation,
 Axios retry behavior, route guards, and form failure states.
+Chat tests cover split SSE events and Unicode, token refresh, cancellation,
+account isolation, persisted conversation routing, clipboard actions and recovery.
 There is no TypeScript compilation step; ESLint, integration tests, and Vite's
 production build validate the JavaScript implementation.
 
@@ -125,11 +134,16 @@ trusted proxy topology so IP rate limiting is correct; do not blindly trust all 
 
 The Zevyq auth UI uses a restrained ink-and-indigo palette, the supplied Z
 identity, and a centered form layout. Tailwind CSS styles the implementation;
-Inter is self-hosted. The account page only exposes existing profile and
-session actions; it does not imply that chat integrations are available.
+Inter is self-hosted. The account page retains its profile and session actions
+and links to the protected chat workspace.
 
 The theme selector supports system, light, and dark appearance, and stores the
 choice locally. All colors are semantic tokens in `frontend/src/styles.css`.
-The app remains authentication-only; no chat workspace or new API was added.
+The chat workspace follows the supplied Figma desktop and mobile layouts, with a
+responsive history drawer and the same semantic colors and theme preference.
+See [chat design and integration notes](./frontend/src/features/chat/design.md).
+History and replies come from the existing conversation API, not sample data.
+**Stop** cancels receipt of the current stream. The existing backend may continue
+generating and saving it; **Reload saved messages** fetches its persisted result.
 
 See [backend API documentation](./backend/README.md) for all request/response examples.
