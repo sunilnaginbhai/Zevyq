@@ -44,7 +44,7 @@ export function AccountControls({ compact = false }) {
     };
     if (!dialog.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) finish();
     else dialog.animate([{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(8px)' }],
-      { duration: 140, easing: 'ease-out' }).finished.then(finish, finish);
+      { duration: 200, easing: 'ease-out' }).finished.then(finish, finish);
   }
 
   function showSettings(section) { setOpen(false); setSettings(section); }

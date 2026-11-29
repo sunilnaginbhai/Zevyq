@@ -22,11 +22,18 @@
   --color-field: #ffffff;
   --color-field-line: #d4d4d8;
   --color-placeholder: #71717a;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 24px;
 }
 
 :root {
   color-scheme: light;
   --gradient-brand: linear-gradient(135deg, #22d3ee, #6366f1, #8b5cf6);
+  --scrollbar-thumb: color-mix(in srgb, var(--color-muted) 38%, transparent);
+  --scrollbar-thumb-active: color-mix(in srgb, var(--color-muted) 72%, transparent);
 }
 
 :root[data-theme="dark"] {
@@ -79,9 +86,58 @@
   }
 }
 
+*, *::before, *::after {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-track-piece,
+*::-webkit-scrollbar-corner {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+*::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: var(--scrollbar-thumb);
+  background-clip: content-box;
+  box-shadow: none;
+  transition: background-color 200ms ease-out;
+}
+
+*::-webkit-scrollbar-thumb:hover,
+*::-webkit-scrollbar-thumb:active,
+:root.is-scrolling::-webkit-scrollbar-thumb,
+:root.is-scrolling *::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb-active);
+}
+
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+:root.is-scrolling,
+:root.is-scrolling * {
+  scrollbar-color: var(--scrollbar-thumb-active) transparent;
+}
+
 @layer base {
   body { @apply m-0 bg-canvas font-sans text-ink antialiased; }
   button, a, input, select { -webkit-tap-highlight-color: transparent; }
+  button, a, input, select, textarea { transition-duration: 200ms; }
   button:not(:disabled), a, select { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   :focus-visible { @apply outline-2 outline-offset-2 outline-primary; }
@@ -91,13 +147,14 @@
 @layer components {
   .eyebrow { @apply text-sm font-medium text-primary-ink; }
   .form-input {
-    @apply h-12 w-full rounded-lg border border-field-line bg-field px-4 text-sm text-ink transition-colors placeholder:text-placeholder focus:border-primary focus:outline-2 focus:outline-offset-2 focus:outline-primary;
+    @apply h-12 w-full rounded-lg border border-field-line bg-field px-4 text-sm text-ink transition-colors duration-200 placeholder:text-placeholder focus:border-primary focus:outline-2 focus:outline-offset-2 focus:outline-primary;
   }
   .button-primary {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-medium text-on-primary transition-colors hover:bg-primary-hover active:scale-[0.99] disabled:opacity-60;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-medium text-on-primary transition-colors duration-200 hover:bg-primary-hover active:scale-[0.99] disabled:opacity-60;
+    transition-property: color, background-color, border-color, transform;
   }
   .button-secondary {
-    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface-hover disabled:opacity-60;
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm font-medium text-ink transition-colors duration-200 hover:bg-surface-hover disabled:opacity-60;
   }
   .text-link { @apply rounded-sm font-medium text-primary-ink underline-offset-4 hover:underline disabled:opacity-60; }
 }
@@ -114,7 +171,7 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-.theme-menu { animation: theme-menu-enter 140ms ease-out both; }
+.theme-menu { animation: theme-menu-enter 200ms ease-out both; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

@@ -13,6 +13,14 @@ import { initializeSession } from './features/auth/Hooks/session.js';
 
 initializeSession();
 
+let scrollbarFadeTimeout;
+document.addEventListener('scroll', () => {
+  const root = document.documentElement;
+  root.classList.add('is-scrolling');
+  window.clearTimeout(scrollbarFadeTimeout);
+  scrollbarFadeTimeout = window.setTimeout(() => root.classList.remove('is-scrolling'), 650);
+}, { capture: true, passive: true });
+
 const router = createBrowserRouter(routes);
 
 ReactDOM.createRoot(document.getElementById('root')).render(

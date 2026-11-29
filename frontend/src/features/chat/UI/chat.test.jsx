@@ -34,6 +34,23 @@ describe('chat workspace', () => {
     expect(chatApi.conversations).not.toHaveBeenCalled();
   });
 
+  it('keeps the theme control out of the chat header', () => {
+    setup();
+    expect(within(screen.getByRole('banner')).queryByRole('button', { name: /color theme/i })).not.toBeInTheDocument();
+  });
+
+  it('reserves the composer focus indicator for keyboard navigation', async () => {
+    const { user } = setup();
+    const input = screen.getByRole('textbox', { name: 'Message Zevyq' });
+    const composer = screen.getByRole('form', { name: 'Message composer' });
+    await user.click(input);
+    expect(composer).not.toHaveClass('is-keyboard-focus');
+    await user.keyboard('{Tab}');
+    expect(composer).toHaveClass('is-keyboard-focus');
+    await user.click(input);
+    expect(composer).not.toHaveClass('is-keyboard-focus');
+  });
+
   it('loads real history and selected messages, and copies code without rendering HTML', async () => {
     chatApi.conversations.mockResolvedValue([{ _id: 'saved', title: 'Saved conversation' }]);
     chatApi.messages.mockResolvedValue([{ _id: 'message', role: 'assistant', content: '## A useful answer\n\n```json\n{"safe": true}\n```\n\n<script>alert(1)</script>' }]);

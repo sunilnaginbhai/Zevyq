@@ -2,7 +2,6 @@ import { ArrowDown, ArrowUp, Check, Copy, Menu, PanelLeftClose, PanelLeftOpen, P
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { NavLink } from 'react-router';
 import { useAuth } from '../../auth/Hooks/useAuth.js';
-import { ThemeControl } from '../../auth/UI/components/PageShell.jsx';
 import { AccountControls } from '../../auth/UI/components/AccountControls.jsx';
 import { ErrorMessage, Spinner } from '../../auth/UI/components/Feedback.jsx';
 import { useChat } from '../Hooks/useChat.js';
@@ -51,11 +50,24 @@ function CopyMessage({ content, label }) {
 
 function Composer({ onSend, onStop, streaming, disabled, empty, name, resetVersion }) {
   const [draft, setDraft] = useState('');
+  const [keyboardFocus, setKeyboardFocus] = useState(false);
   const inputRef = useRef(null);
   const dockRef = useRef(null);
   // Only explicit navigation resets a draft. Stream metadata must not remount the input.
   const [lastReset, setLastReset] = useState(resetVersion);
   if (lastReset !== resetVersion) { setLastReset(resetVersion); setDraft(''); }
+  useEffect(() => {
+    const handlePointerDown = () => setKeyboardFocus(false);
+    const handleKeyDown = (event) => {
+      if (event.key === 'Tab') setKeyboardFocus(true);
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
   useLayoutEffect(() => {
     const input = inputRef.current;
     input.style.height = 'auto';
@@ -85,7 +97,7 @@ function Composer({ onSend, onStop, streaming, disabled, empty, name, resetVersi
       <h2>{name ? name + ', what’s on your mind?' : 'What’s on your mind?'}</h2>
       <p>A question, a rough idea, a place to start.</p>
     </section>
-    <form className="chat-composer" onSubmit={submit} aria-label="Message composer">
+    <form className={'chat-composer' + (keyboardFocus ? ' is-keyboard-focus' : '')} onSubmit={submit} aria-label="Message composer">
       <label htmlFor="chat-message" className="sr-only">Message Zevyq</label>
       <textarea id="chat-message" ref={inputRef} rows={1} value={draft} maxLength={3000}
         placeholder="Message Zevyq…" disabled={disabled} aria-describedby="chat-input-hint"
@@ -174,7 +186,6 @@ export function ChatPage() {
       <header className="chat-header">
         <button ref={menuRef} type="button" className="chat-icon-button chat-menu-toggle" aria-label="Open sidebar" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}><Menu size={20} aria-hidden="true" /></button>
         <h1 title={chat.title}><span className="chat-desktop-title">{chat.title}</span><span className="chat-mobile-title">Zevyq</span></h1>
-        <ThemeControl compact />
       </header>
       <div className="chat-stage" data-empty={empty}>
         <div className="chat-viewport" ref={viewportRef} onScroll={(event) => {
