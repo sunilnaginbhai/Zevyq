@@ -7,6 +7,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { routes } from '../../../app/routes.jsx';
 import authReducer, { sessionCleared, sessionReceived } from '../State/auth.slice.js';
 import { authApi } from '../Hooks/session.js';
+import chatReducer from '../../chat/State/chat.slice.js';
+import { chatApi } from '../../chat/Hooks/chat.session.js';
+
+vi.mock('../../chat/Hooks/chat.session.js', () => ({ chatApi: { conversations: vi.fn(), messages: vi.fn(), send: vi.fn() } }));
 
 vi.mock('../Hooks/session.js', () => ({
   initializeSession: vi.fn(),
@@ -19,15 +23,17 @@ const session = {
 };
 
 function setup(path = '/login', authenticated = false) {
-  const store = configureStore({ reducer: { auth: authReducer } });
+  const store = configureStore({ reducer: { auth: authReducer, chat: chatReducer } });
   store.dispatch(authenticated ? sessionReceived(session) : sessionCleared());
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(<Provider store={store}><RouterProvider router={router} /></Provider>);
-  return { user: userEvent.setup(), store };
+  return { user: userEvent.setup(), store, router };
 }
 
 beforeEach(() => {
   vi.resetAllMocks();
+  chatApi.conversations.mockResolvedValue([]);
+  chatApi.messages.mockResolvedValue([]);
   window.localStorage.clear();
   window.sessionStorage.clear();
 });
@@ -80,7 +86,7 @@ describe('authentication UI', () => {
     await user.type(screen.getByLabelText('Email address'), 'alex@example.com');
     await user.type(screen.getByLabelText('Password'), 'thoughtful1');
     await user.click(screen.getByRole('button', { name: 'Create account' }));
-    expect(await screen.findByRole('heading', { name: 'Account' })).toBeVisible();
+    expect(await screen.findByRole('textbox', { name: 'Message Zevyq' })).toBeVisible();
     expect(authApi.register).toHaveBeenCalledWith({
       name: 'Alex Morgan', email: 'alex@example.com', password: 'thoughtful1',
     });
@@ -112,11 +118,12 @@ describe('authentication UI', () => {
   it('keeps the session visible when logout fails and clears it only when confirmed', async () => {
     const { user, store } = setup('/account', true);
     authApi.logout.mockRejectedValueOnce({ isAxiosError: true });
-    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await user.click(screen.getByRole('button', { name: 'Open profile menu' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Sign out' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Check your connection');
     expect(store.getState().auth.status).toBe('authenticated');
     authApi.logout.mockResolvedValueOnce(undefined);
-    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Sign out' }));
     expect(await screen.findByRole('heading', { name: 'Sign in to Zevyq' })).toBeVisible();
     expect(store.getState().auth.accessToken).toBeNull();
   });
@@ -124,8 +131,11 @@ describe('authentication UI', () => {
   it('refreshes the protected profile and redirects authenticated users away from login', async () => {
     const { user } = setup('/login', true);
     authApi.me.mockResolvedValue({ ...session.user, name: 'Jordan Thinker' });
+    await user.click(screen.getByRole('button', { name: 'Open profile menu' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Settings' }));
     await user.click(screen.getByRole('button', { name: 'Refresh details' }));
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Account' })).toBeVisible());
-    expect(screen.getByRole('status')).toHaveTextContent('up to date');
+    expect(await screen.findByText('Your account details are up to date.')).toBeVisible();
+    expect(screen.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Jordan, what’s on your mind?' })).toBeInTheDocument();
   });
 });

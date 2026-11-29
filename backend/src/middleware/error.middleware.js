@@ -6,6 +6,16 @@ import { AppError } from '../utils/AppError.js';
  * Converts every failure to the shared API envelope without exposing unknown failures.
  */
 export function errorHandler(error, _req, res, _next) {
+  // Once SSE headers have been sent, JSON would throw ERR_HTTP_HEADERS_SENT
+  // and destroy the socket. Finish with a safe event the client can display.
+  if (res.headersSent) {
+    if (!res.writableEnded && !res.destroyed && String(res.getHeader('Content-Type')).includes('text/event-stream')) {
+      console.error('Chat stream interrupted:', error.name);
+      res.end(`data: ${JSON.stringify({ error: 'The reply was interrupted. Reload this chat to check saved messages.' })}\n\n`);
+      return;
+    }
+    return _next(error);
+  }
   let status = 500;
   let message = 'Internal server error';
   let errors = [];

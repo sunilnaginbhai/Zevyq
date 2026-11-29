@@ -1,14 +1,14 @@
-import { ChatGroq } from "@langchain/groq";
-import { env } from "../../config/env";
-import * as z from "zod";
-import { SystemMessage, HumanMessage } from "langchain"
+import { ChatGroq } from '@langchain/groq';
+import { env } from '../../config/env.js';
+import * as z from 'zod';
+import { SystemMessage, HumanMessage } from 'langchain';
 const model = new ChatGroq({
-    model: "qwen/qwen3.6-27b",
+    model: "qwen/qwen3.8-27b",
     apiKey: env.GROQ_Qwen_API_KEY
 })
 
 const structuredModel = model.withStructuredOutput(z.object({
-    title: z.string().min(1).max(50).description("The title of the conversation on the bases of user messages")
+    title: z.string().min(1).max(50).describe('The title of the conversation based on the user message'),
 }))
 
 /**
@@ -20,7 +20,7 @@ const structuredModel = model.withStructuredOutput(z.object({
 
 export async function generateTitle(message) {
     const systemMessage = new SystemMessage(`
-        -act as an profational title generator 
+        -act as a professional title generator
         -generate a title for a conversation based on the provided messages.
         
         #Follow those rules:
@@ -34,4 +34,6 @@ export async function generateTitle(message) {
     const humanMessage = new HumanMessage(message);
 
     const response = await structuredModel.invoke([systemMessage, humanMessage]);
+
+    return response.title;
 }

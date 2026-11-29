@@ -1,6 +1,13 @@
 import { Router } from 'express';
-import { requireAuth } from '../middleware/auth.middleware';
-import { sendMessageValidator } from '../validators/conversation.validator';
+import { requireAuth } from '../middleware/auth.middleware.js';
+import { validate } from '../middleware/validate.middleware.js';
+import { sendMessageValidator } from '../validators/conversation.validator.js';
+import {
+  handelMessage,
+  getAllConversations,
+  getMessagesByConversation,
+} from '../controller/conversation.controller.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
 
 const ConversationRouter = Router();
 
@@ -11,6 +18,8 @@ const ConversationRouter = Router();
  * req.body should contain the user message and conversation ID (conversationId is optional)
  */
 
-ConversationRouter.use("/conversation", requireAuth, sendMessageValidator, validate);
+ConversationRouter.post('/', requireAuth, sendMessageValidator, validate, asyncHandler(handelMessage));
+ConversationRouter.get('/', requireAuth, asyncHandler(getAllConversations));
+ConversationRouter.get('/messages/:conversationId', requireAuth, asyncHandler(getMessagesByConversation));
 
 export default ConversationRouter;

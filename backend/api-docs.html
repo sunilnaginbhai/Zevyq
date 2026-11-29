@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Zevyq API reference</title>
+  <style>
+    :root { --ink:#172b40; --muted:#52697e; --paper:#f3f7fa; --white:#fff; --line:#d9e4ec; --blue:#175c9a; --blue-soft:#e7f2fb; --navy:#123a5c; --green:#13725a; --green-soft:#e5f5ef; --amber:#81530b; --amber-soft:#fff5df; --code:#102a3e; }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; scroll-padding-top:26px; }
+    body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.65 "Segoe UI", system-ui, sans-serif; }
+    a { color:var(--blue); text-decoration:none; } a:hover { text-decoration:underline; }
+    :focus-visible { outline:3px solid #d48716; outline-offset:3px; }
+    code, pre, .method, .path { font-family:Consolas, "Courier New", monospace; }
+    code { color:#154e79; font-size:.92em; overflow-wrap:anywhere; }
+    .layout { display:grid; grid-template-columns:260px minmax(0,1fr); min-height:100vh; }
+    .sidebar { background:#fff; border-right:1px solid var(--line); padding:30px 20px; position:sticky; top:0; height:100vh; overflow:auto; }
+    .brand { display:flex; align-items:center; gap:11px; padding:0 8px 27px; color:var(--ink); }
+    .brand:hover { text-decoration:none; } .mark { display:grid; place-items:center; width:38px; height:38px; border-radius:11px; background:var(--navy); color:white; font-weight:750; font-size:19px; }
+    .brand strong { display:block; line-height:1.2; font-size:17px; letter-spacing:-.3px; } .brand small { display:block; color:var(--muted); font-size:12px; margin-top:3px; }
+    .nav-label { color:#7a8b99; font-size:12px; font-weight:700; margin:22px 8px 7px; }
+    .sidebar nav a { display:block; padding:6px 8px; border-radius:6px; color:#405b70; font-size:13px; }
+    .sidebar nav a:hover { background:var(--blue-soft); color:var(--blue); text-decoration:none; }
+    .sidebar .nav-method { display:inline-block; width:42px; color:var(--blue); font:700 10px/1 Consolas, monospace; }
+    .sidebar .nav-method.get { color:var(--green); }
+    main { min-width:0; } .content { max-width:1100px; margin:auto; padding:42px 54px 90px; }
+    .hero { display:grid; grid-template-columns:minmax(0,1fr) 240px; gap:30px; align-items:end; border-bottom:1px solid #bdd0de; padding:12px 0 35px; }
+    .eyebrow { color:var(--blue); font-weight:700; font-size:13px; margin:0 0 10px; }
+    h1 { font-size:clamp(36px,5vw,55px); line-height:1.06; letter-spacing:-2px; margin:0 0 17px; font-weight:700; }
+    .lead { color:var(--muted); max-width:62ch; font-size:16px; margin:0; }
+    .base { background:var(--navy); color:#d5e8f5; border-radius:12px; padding:18px 19px; font-size:12px; } .base strong { display:block; font:600 14px/1.5 Consolas, monospace; color:#fff; overflow-wrap:anywhere; margin-top:5px; }
+    section { margin-top:52px; } h2 { font-size:27px; line-height:1.2; letter-spacing:-.6px; margin:0 0 12px; } h3 { font-size:18px; margin:0 0 8px; } h4 { font-size:14px; margin:24px 0 8px; }
+    p { margin:0 0 14px; } .intro { max-width:72ch; color:var(--muted); }
+    .overview { display:grid; grid-template-columns:repeat(3,1fr); gap:1px; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--line); margin-top:24px; }
+    .overview div { background:#fff; padding:17px 20px; } .overview span { color:var(--muted); display:block; font-size:12px; } .overview strong { font-size:14px; }
+    .endpoint { background:#fff; border:1px solid var(--line); border-radius:12px; margin:22px 0; overflow:hidden; }
+    .endpoint-head { padding:21px 24px; border-bottom:1px solid var(--line); background:#fbfdff; }
+    .endpoint-head p { color:var(--muted); margin:8px 0 0; }
+    .route { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+    .method { display:inline-block; color:var(--blue); background:var(--blue-soft); border-radius:5px; padding:3px 8px; font-weight:700; font-size:12px; }
+    .method.get { color:var(--green); background:var(--green-soft); } .path { font-size:15px; font-weight:700; color:var(--ink); overflow-wrap:anywhere; }
+    .endpoint-body { padding:22px 24px 25px; } .endpoint-body > :last-child { margin-bottom:0; }
+    .meta { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px; } .tag { border:1px solid var(--line); color:var(--muted); border-radius:5px; padding:2px 8px; font-size:12px; }
+    .table-wrap { overflow-x:auto; margin:12px 0 20px; } table { width:100%; border-collapse:collapse; font-size:13px; text-align:left; }
+    th { color:var(--muted); font-size:12px; font-weight:650; background:#f5f8fb; } th,td { padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; } td:first-child { white-space:nowrap; }
+    pre { background:var(--code); color:#e2edf4; border-radius:8px; padding:17px 19px; overflow:auto; font-size:12.5px; line-height:1.65; margin:10px 0 18px; tab-size:2; }
+    pre code { color:inherit; font-size:inherit; overflow-wrap:normal; } .note { border-left:3px solid #d99a35; background:var(--amber-soft); color:#61481e; padding:13px 16px; margin:18px 0; border-radius:0 6px 6px 0; font-size:13px; }
+    .info { border-left-color:#4388ba; background:var(--blue-soft); color:#234d69; }
+    .status-list { display:grid; grid-template-columns:80px 1fr; gap:7px 12px; font-size:13px; margin:14px 0; } .status-list strong { font-family:Consolas, monospace; }
+    .footer { color:var(--muted); border-top:1px solid var(--line); padding-top:22px; margin-top:55px; font-size:13px; }
+    @media (max-width:900px) { .layout { grid-template-columns:1fr; } .sidebar { position:static; height:auto; border-right:0; border-bottom:1px solid var(--line); padding:18px 20px; } .brand { padding:0 0 10px; } .sidebar nav { display:flex; flex-wrap:wrap; gap:3px 8px; } .sidebar .nav-label { flex-basis:100%; margin:8px 8px 2px; } .content { padding:32px 24px 65px; } }
+    @media (max-width:600px) { .hero { grid-template-columns:1fr; gap:20px; } .overview { grid-template-columns:1fr; } .endpoint-head,.endpoint-body { padding:18px; } h1 { letter-spacing:-1px; } }
+    @media print { .layout { display:block; } .sidebar { display:none; } .content { max-width:none; padding:0; } .endpoint { break-inside:avoid; } pre { white-space:pre-wrap; overflow-wrap:anywhere; } }
+    @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="#top"><span class="mark">Z</span><span><strong>Zevyq</strong><small>Backend API reference</small></span></a>
+    <nav aria-label="API documentation navigation">
+      <span class="nav-label">Get started</span>
+      <a href="#overview">Overview</a><a href="#authentication">Authentication</a><a href="#errors">Errors</a>
+      <span class="nav-label">Authentication</span>
+      <a href="#register"><span class="nav-method">POST</span>Register</a><a href="#login"><span class="nav-method">POST</span>Login</a><a href="#refresh"><span class="nav-method">POST</span>Refresh session</a><a href="#logout"><span class="nav-method">POST</span>Logout</a><a href="#me"><span class="nav-method get">GET</span>Current user</a>
+      <span class="nav-label">Conversations</span>
+      <a href="#send-message"><span class="nav-method">POST</span>Send a message</a><a href="#list-conversations"><span class="nav-method get">GET</span>List conversations</a><a href="#list-messages"><span class="nav-method get">GET</span>List messages</a><a href="#streaming">Reading the stream</a>
+    </nav>
+  </aside>
+  <main id="top"><div class="content">
+    <header class="hero"><div><p class="eyebrow">Developer reference</p><h1>Build with Zevyq.</h1><p class="lead">Everything you need to authenticate a user, send a message, and read conversation history. Based on the backend's current implementation.</p></div><div class="base">Local API base URL<strong>http://localhost:5001/api/v1</strong></div></header>
+
+    <section id="overview"><h2>Overview</h2><p class="intro">The API uses JSON for requests and most responses. Conversation replies use server-sent events (SSE) over a POST request. All paths below are relative to the base URL.</p><div class="overview"><div><span>API version</span><strong>v1</strong></div><div><span>Authentication</span><strong>Bearer token + cookie</strong></div><div><span>Request body limit</span><strong>16 KB</strong></div></div><p style="margin-top:18px">The server defaults to port <code>5001</code>; <code>PORT</code> can change it. Run from the project root with <code>npm run dev -w backend</code>. The backend connects to MongoDB before accepting requests.</p><div class="note info">The curl examples use Bash syntax (for example, Git Bash or WSL on Windows). PowerShell uses different line continuation and quoting; use <code>Invoke-RestMethod</code> or adapt the examples for PowerShell.</div></section>
+
+    <section id="authentication"><h2>Authentication</h2><p class="intro">Registration and login return a short-lived access token in JSON and set an HTTP-only refresh cookie. Send the access token on protected routes:</p><pre><code>Authorization: Bearer &lt;accessToken&gt;</code></pre><p>Access tokens expire after 15 minutes. Refresh tokens expire after 7 days; <code>POST /auth/refresh</code> rotates the cookie and returns a new access token. Refresh cookies use <code>HttpOnly</code>, <code>SameSite=Strict</code>, and path <code>/api/v1/auth</code>; <code>Secure</code> is enabled in production. Auth responses use <code>Cache-Control: no-store</code>.</p><div class="note info">For browser requests to refresh or logout, include credentials (for example, <code>credentials: 'include'</code>). The development frontend uses a same-origin proxy for <code>/api</code>.</div><p>Login replaces the previous refresh session. Register and login share a limit of 30 unsuccessful attempts per 15 minutes; successful requests do not count toward that limit.</p></section>
+
+    <section id="errors"><h2>Response format &amp; errors</h2><p>Successful JSON responses use an envelope with <code>success</code>, <code>message</code>, and <code>data</code>. Failures use <code>success</code>, <code>message</code>, and an <code>errors</code> array:</p><pre><code>{
+  "success": false,
+  "message": "Validation failed",
+  "errors": [{ "field": "email", "message": "Enter a valid email address" }]
+}</code></pre><div class="status-list"><strong>400</strong><span>Invalid JSON or invalid identifier value.</span><strong>401</strong><span>Missing, invalid, expired, or revoked credentials.</span><strong>404</strong><span>Route or owned conversation not found.</span><strong>409</strong><span>Email already exists.</span><strong>413</strong><span>Request body exceeds 16 KB.</span><strong>422</strong><span>Request validation failed.</span><strong>429</strong><span>Too many unsuccessful registration or login attempts.</span><strong>500</strong><span>Unexpected server or upstream provider error.</span></div><p>Non-production error responses also include a <code>stack</code> field. The SSE response is an exception to the JSON envelope.</p></section>
+
+    <section aria-labelledby="auth-heading"><h2 id="auth-heading">Authentication endpoints</h2><p class="intro">Create an account and manage a session. Examples use placeholder credentials and tokens.</p>
+      <article class="endpoint" id="register"><div class="endpoint-head"><div class="route"><span class="method">POST</span><span class="path">/auth/register</span></div><p>Create an account and start a session.</p></div><div class="endpoint-body"><div class="meta"><span class="tag">Public</span><span class="tag">201 Created</span><span class="tag">Sets refresh cookie</span></div><div class="table-wrap"><table><thead><tr><th>Field</th><th>Type</th><th>Requirements</th></tr></thead><tbody><tr><td><code>name</code></td><td>string</td><td>Required; 2–50 characters after trimming.</td></tr><tr><td><code>email</code></td><td>string</td><td>Required; valid email, normalized before storage.</td></tr><tr><td><code>password</code></td><td>string</td><td>Required; at least 8 characters, at least one letter and one digit, and no more than 72 UTF-8 bytes.</td></tr></tbody></table></div><h4>Request</h4><pre><code>curl -X POST http://localhost:5001/api/v1/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Alex Morgan","email":"alex@example.com","password":"thoughtful1"}' \
+  -c cookies.txt</code></pre><h4>Response · 201</h4><pre><code>{
+  "success": true,
+  "message": "Account created",
+  "data": {
+    "user": { "id": "507f1f77bcf86cd799439011", "name": "Alex Morgan", "email": "alex@example.com", "createdAt": "2026-01-02T00:00:00.000Z" },
+    "accessToken": "&lt;access-jwt&gt;"
+  }
+}</code></pre><p>Also returns a <code>Set-Cookie</code> header. Possible errors: <code>422</code> invalid input, <code>409</code> duplicate email, <code>429</code> rate limit.</p></div></article>
+
+      <article class="endpoint" id="login"><div class="endpoint-head"><div class="route"><span class="method">POST</span><span class="path">/auth/login</span></div><p>Authenticate and receive a new access token and refresh cookie.</p></div><div class="endpoint-body"><div class="meta"><span class="tag">Public</span><span class="tag">200 OK</span><span class="tag">Sets refresh cookie</span></div><pre><code>curl -X POST http://localhost:5001/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"alex@example.com","password":"thoughtful1"}' \
+  -c cookies.txt</code></pre><p>The JSON data has the same <code>user</code> and <code>accessToken</code> fields as registration; its message is <code>Login successful</code>. Malformed credentials, unknown email, and wrong password return <code>401</code> with <code>Invalid credentials</code>. Too many attempts return <code>429</code>.</p></div></article>
+
+      <article class="endpoint" id="refresh"><div class="endpoint-head"><div class="route"><span class="method">POST</span><span class="path">/auth/refresh</span></div><p>Rotate the refresh cookie and issue a new access token.</p></div><div class="endpoint-body"><div class="meta"><span class="tag">Refresh cookie</span><span class="tag">200 OK</span><span class="tag">No body</span></div><pre><code>curl -X POST http://localhost:5001/api/v1/auth/refresh \
+  -b cookies.txt -c cookies.txt</code></pre><p>Response message: <code>Session refreshed</code>; data contains <code>user</code> and the new <code>accessToken</code>. The response also sets a replacement refresh cookie. A missing or revoked cookie returns <code>401</code> with <code>Session expired. Please sign in again.</code>; invalid or expired JWTs return <code>Invalid or expired token</code>.</p></div></article>
+
+      <article class="endpoint" id="logout"><div class="endpoint-head"><div class="route"><span class="method">POST</span><span class="path">/auth/logout</span></div><p>Revoke the matching refresh session and clear the cookie.</p></div><div class="endpoint-body"><div class="meta"><span class="tag">Refresh cookie if present</span><span class="tag">200 OK</span><span class="tag">No body</span></div><pre><code>curl -X POST http://localhost:5001/api/v1/auth/logout \
+  -b cookies.txt -c cookies.txt</code></pre><pre><code>{ "success": true, "message": "Logged out", "data": {} }</code></pre><p>Logging out without a cookie succeeds. An invalid or expired cookie returns <code>401</code> and is still cleared. Logout does not immediately revoke an already-issued access token.</p></div></article>
+
+      <article class="endpoint" id="me"><div class="endpoint-head"><div class="route"><span class="method get">GET</span><span class="path">/auth/me</span></div><p>Get the current user's profile.</p></div><div class="endpoint-body"><div class="meta"><span class="tag">Bearer token</span><span class="tag">200 OK</span></div><pre><code>curl http://localhost:5001/api/v1/auth/me \
+  -H "Authorization: Bearer &lt;accessToken&gt;"</code></pre><div class="note"><strong>Current implementation limitation:</strong> authentication middleware supplies JWT claims rather than the database user. The profile currently returns <code>id: "undefined"</code> and <code>email</code>, omitting <code>name</code> and <code>createdAt</code>. Do not rely on this response as a complete profile until the backend is corrected.</div><pre><code>{
+  "success": true,
+  "message": "Profile retrieved",
+  "data": { "user": { "id": "undefined", "email": "alex@example.com" } }
+}</code></pre><p>Missing or invalid access tokens return <code>401</code>.</p></div></article>
+    </section>
+
+    <section aria-labelledby="conversation-heading"><h2 id="conversation-heading">Conversation endpoints</h2><p class="intro">Every conversation endpoint requires a bearer access token. Conversations and their messages are scoped to their owner.</p>
+      <article class="endpoint" id="send-message"><div class="endpoint-head"><div class="route"><span class="method">POST</span><span class="path">/conversation</span></div><p>Start a conversation or continue an existing one and stream the AI response.</p></div><div class="endpoint-body"><div class="meta"><span class="tag">Bearer token</span><span class="tag">200 OK</span><span class="tag">text/event-stream</span></div><div class="table-wrap"><table><thead><tr><th>Field</th><th>Type</th><th>Requirements</th></tr></thead><tbody><tr><td><code>content</code></td><td>string</td><td>Required; must not be empty or whitespace-only.</td></tr><tr><td><code>conversation</code></td><td>string or null</td><td>Optional MongoDB ObjectId. Omit or send null to create a conversation; use an owned ID to continue one.</td></tr></tbody></table></div><h4>Start a conversation</h4><pre><code>curl -N -X POST http://localhost:5001/api/v1/conversation \
+  -H "Authorization: Bearer &lt;accessToken&gt;" \
+  -H "Content-Type: application/json" \
+  -d '{"content":"Give me a short essay on India."}'</code></pre><h4>Continue a conversation</h4><pre><code>{ "content": "Tell me more.", "conversation": "507f1f77bcf86cd799439011" }</code></pre><h4>Stream · 200</h4><pre><code>data: {"conversationId":"507f1f77bcf86cd799439011","title":"A short essay on India"}
+
+data: {"chunk":"India is "}
+
+data: {"chunk":"a diverse country."}
+
+</code></pre><p>The first event contains the conversation ID and title; subsequent events contain response chunks. There is no named completion event or <code>[DONE]</code> marker: the stream ends when the HTTP response ends. Chunks can be empty.</p><p>Errors before streaming include <code>401</code> authentication failure, <code>422</code> validation failure, <code>404</code> if an existing conversation is not owned by the user, and <code>500</code> for unexpected upstream failures. Errors after streaming starts may interrupt the stream.</p><div class="note">The user message is saved before AI streaming. The assistant message is saved after the response ends, so an ended stream alone does not guarantee that the assistant message has been persisted.</div></div></article>
+
+      <article class="endpoint" id="list-conversations"><div class="endpoint-head"><div class="route"><span class="method get">GET</span><span class="path">/conversation</span></div><p>List conversations owned by the authenticated user.</p></div><div class="endpoint-body"><div class="meta"><span class="tag">Bearer token</span><span class="tag">200 OK</span></div><pre><code>curl http://localhost:5001/api/v1/conversation \
+  -H "Authorization: Bearer &lt;accessToken&gt;"</code></pre><pre><code>{
+  "success": true,
+  "message": "Conversations fetched successfully",
+  "data": { "conversations": [{
+    "_id": "507f1f77bcf86cd799439011",
+    "user": "507f1f77bcf86cd799439012",
+    "title": "A short essay on India",
+    "lastMessage": null,
+    "createdAt": "2026-01-02T00:00:00.000Z",
+    "lastUpdate": "2026-01-02T00:00:00.000Z",
+    "__v": 0
+  }] }
+}</code></pre><p>An empty list is returned as <code>[]</code>. The current implementation does not explicitly sort or paginate results.</p></div></article>
+
+      <article class="endpoint" id="list-messages"><div class="endpoint-head"><div class="route"><span class="method get">GET</span><span class="path">/conversation/messages/:conversationId</span></div><p>Get messages in an owned conversation.</p></div><div class="endpoint-body"><div class="meta"><span class="tag">Bearer token</span><span class="tag">200 OK</span></div><p><code>conversationId</code> is the MongoDB ObjectId in the URL path.</p><pre><code>curl http://localhost:5001/api/v1/conversation/messages/507f1f77bcf86cd799439011 \
+  -H "Authorization: Bearer &lt;accessToken&gt;"</code></pre><pre><code>{
+  "success": true,
+  "message": "Messages fetched successfully",
+  "data": { "messages": [{
+    "_id": "507f1f77bcf86cd799439013",
+    "role": "user",
+    "content": "Give me a short essay on India.",
+    "conversation": "507f1f77bcf86cd799439011",
+    "createdAt": "2026-01-02T00:00:00.000Z",
+    "__v": 0
+  }] }
+}</code></pre><p>Roles can be <code>user</code>, <code>assistant</code>, or <code>tool</code>. An unknown or unowned conversation returns <code>404</code>; a malformed ID returns <code>400</code>. Results are not explicitly sorted or paginated.</p></div></article>
+    </section>
+
+    <section id="streaming"><h2>Reading the stream</h2><p class="intro">Because sending a message requires POST and an Authorization header, use <code>fetch</code> rather than the browser's native <code>EventSource</code>. Buffer incoming text: a network chunk does not necessarily contain a complete SSE event.</p><pre><code>async function sendMessage(accessToken, content, conversation) {
+  const response = await fetch('/api/v1/conversation', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify({ content, ...(conversation ? { conversation } : {}) }),
+  });
+
+  if (!response.ok) throw new Error((await response.json()).message);
+  if (!response.body) throw new Error('Streaming is unavailable');
+
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = '';
+  let answer = '';
+  let conversationId;
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += value;
+    const events = buffer.split('\n\n');
+    buffer = events.pop();
+    for (const event of events) {
+      const data = event.split('\n').find(line =&gt; line.startsWith('data: '));
+      if (!data) continue;
+      const payload = JSON.parse(data.slice(6));
+      if (payload.conversationId) conversationId = payload.conversationId;
+      if (typeof payload.chunk === 'string') answer += payload.chunk;
+    }
+  }
+  return { conversationId, answer };
+}</code></pre><p>Use the returned <code>conversationId</code> in the <code>conversation</code> field of the next message. For production clients, handle cancellation and interrupted streams in addition to ordinary HTTP errors.</p></section>
+    <footer class="footer">Zevyq backend API reference · Examples use placeholder values. Never put real passwords or tokens in shared documentation.</footer>
+  </div></main>
+</div>
+</body>
+</html>

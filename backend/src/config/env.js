@@ -1,6 +1,6 @@
 import 'dotenv/config';
 
-const required = ['MONGODB_URI', 'ACCESS_TOKEN_SECRET', 'REFRESH_TOKEN_SECRET', 'GROQ_Qwen_API_KEY'];
+const required = ['MONGODB_URI', 'ACCESS_TOKEN_SECRET', 'REFRESH_TOKEN_SECRET', 'GROQ_Qwen_API_KEY', 'GROQ_API_KEY_openAi'];
 for (const key of required) {
   if (!process.env[key]?.trim()) throw new Error(`Missing required environment variable: ${key}`);
 }
@@ -27,5 +27,6 @@ export const env = Object.freeze({
   mongoUri: process.env.MONGODB_URI,
   accessTokenSecret: process.env.ACCESS_TOKEN_SECRET,
   refreshTokenSecret: process.env.REFRESH_TOKEN_SECRET,
-  GROQ_Qwen_API_KEY: process.env.GROQ_Qwen_API_KEY
+  GROQ_Qwen_API_KEY: process.env.GROQ_Qwen_API_KEY,
+  GROQ_API_KEY_openAi: process.env.GROQ_API_KEY_openAi,
 });

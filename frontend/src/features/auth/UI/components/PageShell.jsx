@@ -1,5 +1,5 @@
 import { Check, ChevronDown, Monitor, Moon, Sun } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { Brand } from './Brand.jsx';
 
 const themeOptions = [
@@ -9,12 +9,19 @@ const themeOptions = [
 ];
 
 function getStoredTheme() {
-  const savedTheme = window.localStorage.getItem('zevyq-theme');
+  let savedTheme;
+  try { savedTheme = window.localStorage.getItem('zevyq-theme'); } catch { return document.documentElement.dataset.theme || 'system'; }
   return themeOptions.some(({ value }) => value === savedTheme) ? savedTheme : 'system';
 }
 
+function subscribeTheme(listener) {
+  window.addEventListener('storage', listener);
+  window.addEventListener('zevyq-theme-change', listener);
+  return () => { window.removeEventListener('storage', listener); window.removeEventListener('zevyq-theme-change', listener); };
+}
+
 export function ThemeControl({ compact = false }) {
-  const [theme, setTheme] = useState(getStoredTheme);
+  const theme = useSyncExternalStore(subscribeTheme, getStoredTheme);
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
@@ -33,7 +40,6 @@ export function ThemeControl({ compact = false }) {
     };
 
     updateTheme();
-    window.localStorage.setItem('zevyq-theme', theme);
     if (theme !== 'system' || !media) return undefined;
     media.addEventListener('change', updateTheme);
     return () => media.removeEventListener('change', updateTheme);
@@ -84,7 +90,9 @@ export function ThemeControl({ compact = false }) {
   }
 
   function selectTheme(value) {
-    setTheme(value);
+    document.documentElement.setAttribute('data-theme', value);
+    try { window.localStorage.setItem('zevyq-theme', value); } catch { /* The theme still works without persistence. */ }
+    window.dispatchEvent(new Event('zevyq-theme-change'));
     setOpen(false);
     triggerRef.current?.focus();
   }
