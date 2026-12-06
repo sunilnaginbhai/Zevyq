@@ -2,22 +2,28 @@ import { Check, ChevronDown, Monitor, Moon, Sun } from 'lucide-react';
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { Brand } from './Brand.jsx';
 
-const themeOptions = [
+export const themeOptions = [
   { value: 'system', label: 'System' },
   { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
 ];
 
-function getStoredTheme() {
+export function getStoredTheme() {
   let savedTheme;
   try { savedTheme = window.localStorage.getItem('zevyq-theme'); } catch { return document.documentElement.dataset.theme || 'system'; }
   return themeOptions.some(({ value }) => value === savedTheme) ? savedTheme : 'system';
 }
 
-function subscribeTheme(listener) {
+export function subscribeTheme(listener) {
   window.addEventListener('storage', listener);
   window.addEventListener('zevyq-theme-change', listener);
   return () => { window.removeEventListener('storage', listener); window.removeEventListener('zevyq-theme-change', listener); };
+}
+
+export function setTheme(value) {
+  document.documentElement.setAttribute('data-theme', value);
+  try { window.localStorage.setItem('zevyq-theme', value); } catch { /* The theme still works without persistence. */ }
+  window.dispatchEvent(new Event('zevyq-theme-change'));
 }
 
 export function ThemeControl({ compact = false }) {
@@ -90,9 +96,7 @@ export function ThemeControl({ compact = false }) {
   }
 
   function selectTheme(value) {
-    document.documentElement.setAttribute('data-theme', value);
-    try { window.localStorage.setItem('zevyq-theme', value); } catch { /* The theme still works without persistence. */ }
-    window.dispatchEvent(new Event('zevyq-theme-change'));
+    setTheme(value);
     setOpen(false);
     triggerRef.current?.focus();
   }

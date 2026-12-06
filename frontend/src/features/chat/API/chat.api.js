@@ -1,4 +1,5 @@
 const baseURL = '/api/v1/conversation';
+const projectURL = '/api/v1/project';
 
 function textContent(content) {
   if (typeof content === 'string') return content;
@@ -12,15 +13,34 @@ export function createChatApi({ client, getAccessToken, refreshSession, onExpire
     async conversations(signal) {
       return (await client.get('/', { baseURL, signal })).data.data.conversations;
     },
+    async projects(signal) {
+      return (await client.get('/', { baseURL: projectURL, signal })).data.data.projects;
+    },
+    async createProject(name) {
+      return (await client.post('/', { name }, { baseURL: projectURL })).data.data.project;
+    },
+    async renameProject(id, name) {
+      return (await client.patch(`/${encodeURIComponent(id)}`, { name }, { baseURL: projectURL })).data.data.project;
+    },
+    async deleteProject(id) {
+      return (await client.delete(`/${encodeURIComponent(id)}`, { baseURL: projectURL })).data.data.project;
+    },
+    async moveConversation(id, projectId) {
+      return (await client.patch(`/${encodeURIComponent(id)}/project`, { projectId }, { baseURL })).data.data.conversation;
+    },
     async messages(id, signal) {
       return (await client.get(`/messages/${encodeURIComponent(id)}`, { baseURL, signal })).data.data.messages;
     },
-    async send({ content, conversation, signal, onConversation, onChunk }) {
+    async send({ content, conversation, projectId, signal, onConversation, onChunk }) {
       async function request() {
         return fetchImpl(baseURL, {
           method: 'POST', credentials: 'same-origin', signal,
           headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', Authorization: `Bearer ${getAccessToken()}` },
-          body: JSON.stringify({ content, ...(conversation ? { conversation } : {}) }),
+          body: JSON.stringify({
+            content,
+            ...(conversation ? { conversation } : {}),
+            ...(!conversation && projectId ? { projectId } : {}),
+          }),
         });
       }
 
@@ -54,7 +74,11 @@ export function createChatApi({ client, getAccessToken, refreshSession, onExpire
         if (!data || data === '[DONE]') return;
         const value = JSON.parse(data);
         if (value.error) throw new Error(typeof value.error === 'string' ? value.error : 'The reply was interrupted.');
-        if (value.conversationId) onConversation({ id: value.conversationId, title: value.title });
+        if (value.conversationId) onConversation({
+          id: value.conversationId,
+          title: value.title,
+          projectId: value.projectId || null,
+        });
         const chunk = textContent(value.chunk);
         if (chunk) { receivedText = true; onChunk(chunk); }
       }

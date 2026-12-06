@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import reducer, { chunkReceived, conversationCreated, streamStarted, streamFinished, messagesRequested, messagesReceived, listRequested, listReceived } from './chat.slice.js';
+import reducer, { chunkReceived, conversationCreated, streamStarted, streamFinished, messagesRequested, messagesReceived, listRequested, listReceived, projectsRequested, projectsReceived, projectDeleted } from './chat.slice.js';
 import { sessionCleared, sessionReceived } from '../../auth/State/auth.slice.js';
 
 describe('chat session isolation', () => {
@@ -35,5 +35,22 @@ describe('chat session isolation', () => {
     state = reducer(state, messagesReceived({ id: 'saved', requestId: 'reload', messages: [{ id: 'real', content: 'Saved response' }] }));
     expect(state.stream).toBeNull();
     expect(state.messages.saved[0].id).toBe('real');
+  });
+
+  it('ignores stale project responses after an account change and unlinks chats on project deletion', () => {
+    let state = reducer(undefined, sessionReceived({ user: { id: 'first' } }));
+    state = reducer(state, projectsRequested('first-request'));
+    state = reducer(state, projectsReceived({ requestId: 'first-request', projects: [{ id: 'project', name: 'Private' }] }));
+    state = reducer(state, listRequested('list'));
+    state = reducer(state, listReceived({ requestId: 'list', conversations: [{ id: 'chat', projectId: 'project' }] }));
+    state = reducer(state, sessionReceived({ user: { id: 'second' } }));
+    state = reducer(state, projectsReceived({ requestId: 'first-request', projects: [{ id: 'private', name: 'Private' }] }));
+    expect(state.projects).toEqual([]);
+    state = reducer(state, sessionReceived({ user: { id: 'first' } }));
+    state = reducer(state, listRequested('list-again'));
+    state = reducer(state, listReceived({ requestId: 'list-again', conversations: [{ id: 'chat', projectId: 'project' }] }));
+    state = reducer(state, projectDeleted({ id: 'project', ownerId: 'first' }));
+    expect(state.projects).toEqual([]);
+    expect(state.conversations[0].projectId).toBeNull();
   });
 });

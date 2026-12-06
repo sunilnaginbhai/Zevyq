@@ -22,5 +22,19 @@ export async function findConversationByIdAndUser(id, userId) {
  * @returns {Promise<import('../types/conversation.js').Conversation[]>} List of conversations owned by the user.
  */
 export async function findConversationsByUser(userId) {
-    return ConversationModel.find({ user: userId });
+    return ConversationModel.find({ user: userId }).sort({ lastMessage: -1, createdAt: -1 });
+}
+
+/**
+ * @param {string | import('mongoose').Types.ObjectId} id Conversation identifier.
+ * @param {string | import('mongoose').Types.ObjectId} userId Owner identifier.
+ * @param {string | import('mongoose').Types.ObjectId | null} projectId Project identifier, or null to ungroup.
+ * @returns {Promise<import('../types/conversation.js').Conversation | null>} Updated owned conversation or null.
+ */
+export async function updateConversationProject(id, userId, projectId) {
+    return ConversationModel.findOneAndUpdate(
+        { _id: id, user: userId },
+        { project: projectId },
+        { new: true },
+    );
 }

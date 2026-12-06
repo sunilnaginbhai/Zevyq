@@ -3,8 +3,9 @@
 **Intelligence without limits.**
 
 A calm AI chat workspace with registration, login, rotating sessions, a protected
-account page, conversation history, and streamed replies. Open **Chat** from your
-account at `/chat`; saved conversations have their own `/chat/:conversationId` URLs.
+account page, projects for organizing conversations, and streamed replies. Open
+**Chat** from your account at `/chat`; saved conversations have their own
+`/chat/:conversationId` URLs.
 OAuth, email verification, and password-reset functionality are not implemented.
 
 ## Run locally
@@ -45,8 +46,8 @@ frontend/src/
     Hooks/      form state, validation, API orchestration, session lifecycle
     UI/         pages and presentational components
   features/chat/
-    API/        authenticated history requests and POST SSE parsing
-    State/      conversation cache and isolated streaming state
+    API/        authenticated project and history requests, plus POST SSE parsing
+    State/      project and conversation cache with isolated streaming state
     Hooks/      request lifecycle, routing, cancellation and session integration
     UI/         responsive chat workspace, composer and safe message rendering
 ```
@@ -62,7 +63,7 @@ TypeScript, declaration files, compilation, and `tsx`. No application service la
 ## Proxy, cookies, and sessions
 
 Authentication uses relative `/api/v1/auth` URLs and chat uses
-`/api/v1/conversation`. Vite forwards `/api`:
+`/api/v1/conversation`. Projects use `/api/v1/project`. Vite forwards `/api`:
 
 ```js
 server: {

@@ -1,15 +1,22 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useDispatch, useSelector, useStore } from 'react-redux';
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { chatApi } from './chat.session.js';
 import { getApiError } from '../../auth/API/auth.api.js';
 import {
   listRequested, listReceived, listFailed, messagesRequested, messagesReceived, messagesFailed,
+  projectsRequested, projectsReceived, projectsFailed, projectCreated, projectUpdated, projectDeleted,
+  conversationProjectChanged, projectOperationFailed,
   streamStarted, conversationCreated, chunkReceived, streamFinished, newChatStarted,
 } from '../State/chat.slice.js';
 
 const noMessages = [];
-const normalize = (item) => ({ ...item, id: item.id || item._id });
+const referenceId = (value) => typeof value === 'string' ? value : value?.id || value?._id || null;
+const normalize = (item) => ({
+  ...item,
+  id: item.id || item._id,
+  projectId: item.projectId || referenceId(item.project),
+});
 function errorMessage(error) {
   if (error.isAxiosError) return getApiError(error).message;
   if (error instanceof SyntaxError) return 'The reply was interrupted. Please reload this chat.';
@@ -24,6 +31,8 @@ export function useChat() {
   const dispatch = useDispatch();
   const store = useStore();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const requestedProjectId = searchParams.get('projectId');
   const streamController = useRef(null);
   const messageController = useRef(null);
   const selectedId = useRef(id);
@@ -38,6 +47,17 @@ export function useChat() {
       dispatch(listReceived({ requestId, conversations }));
     } catch (error) {
       if (!signal?.aborted) dispatch(listFailed({ requestId, error: errorMessage(error) }));
+    }
+  }, [dispatch]);
+
+  const loadProjects = useCallback(async (signal) => {
+    const requestId = crypto.randomUUID();
+    dispatch(projectsRequested(requestId));
+    try {
+      const projects = (await chatApi.projects(signal)).map(normalize);
+      dispatch(projectsReceived({ requestId, projects }));
+    } catch (error) {
+      if (!signal?.aborted) dispatch(projectsFailed({ requestId, error: errorMessage(error) }));
     }
   }, [dispatch]);
 
@@ -60,8 +80,9 @@ export function useChat() {
   useEffect(() => {
     const controller = new AbortController();
     void loadConversations(controller.signal);
+    void loadProjects(controller.signal);
     return () => { controller.abort(); messageController.current?.abort(); streamController.current?.abort(); };
-  }, [loadConversations]);
+  }, [loadConversations, loadProjects]);
 
   useEffect(() => {
     const state = store.getState().chat;
@@ -76,10 +97,10 @@ export function useChat() {
     streamController.current = controller;
     dispatch(streamStarted({ requestId, id, content: content.trim() }));
     void chatApi.send({
-      content: content.trim(), conversation: conversationId, signal: controller.signal,
+      content: content.trim(), conversation: conversationId, projectId: requestedProjectId, signal: controller.signal,
       onConversation: (conversation) => {
         if (store.getState().chat.stream?.requestId !== requestId) return;
-        dispatch(conversationCreated({ requestId, conversation: { ...conversation, lastMessage: new Date().toISOString() } }));
+        dispatch(conversationCreated({ requestId, conversation: { ...normalize(conversation), lastMessage: new Date().toISOString() } }));
         if (!conversationId && selectedId.current === 'new') navigate(`/chat/${conversation.id}`, { replace: true });
       },
       onChunk: (chunk) => dispatch(chunkReceived({ requestId, chunk })),
@@ -92,9 +113,57 @@ export function useChat() {
     return true;
   }
 
-  function newChat() {
+  function newChat(projectId = null) {
     if (store.getState().chat.stream?.status === 'streaming') return;
-    dispatch(newChatStarted()); navigate('/chat');
+    dispatch(newChatStarted());
+    navigate(projectId ? `/chat?projectId=${encodeURIComponent(projectId)}` : '/chat');
+  }
+
+  async function createProject(name) {
+    const ownerId = store.getState().auth.user?.id;
+    try {
+      const project = normalize(await chatApi.createProject(name));
+      dispatch(projectCreated({ ownerId, project }));
+      return true;
+    } catch (error) {
+      dispatch(projectOperationFailed({ ownerId, error: errorMessage(error) }));
+      return false;
+    }
+  }
+
+  async function renameProject(projectId, name) {
+    const ownerId = store.getState().auth.user?.id;
+    try {
+      dispatch(projectUpdated({ ownerId, project: normalize(await chatApi.renameProject(projectId, name)) }));
+      return true;
+    } catch (error) {
+      dispatch(projectOperationFailed({ ownerId, error: errorMessage(error) }));
+      return false;
+    }
+  }
+
+  async function deleteProject(projectId) {
+    const ownerId = store.getState().auth.user?.id;
+    try {
+      await chatApi.deleteProject(projectId);
+      dispatch(projectDeleted({ id: projectId, ownerId }));
+      return true;
+    } catch (error) {
+      dispatch(projectOperationFailed({ ownerId, error: errorMessage(error) }));
+      return false;
+    }
+  }
+
+  async function moveConversation(conversationId, projectId) {
+    const ownerId = store.getState().auth.user?.id;
+    try {
+      await chatApi.moveConversation(conversationId, projectId || null);
+      dispatch(conversationProjectChanged({ id: conversationId, projectId: projectId || null, ownerId }));
+      return true;
+    } catch (error) {
+      dispatch(projectOperationFailed({ ownerId, error: errorMessage(error) }));
+      return false;
+    }
   }
 
   return {
@@ -103,6 +172,8 @@ export function useChat() {
     loading: Boolean(chat.requests[id]), messageError: chat.errors[id],
     streaming: chat.stream?.status === 'streaming', currentStream: chat.stream?.id === id ? chat.stream : null,
     send, stop: () => streamController.current?.abort(), newChat,
+    createProject, renameProject, deleteProject, moveConversation,
+    retryProjects: () => { void loadProjects(); },
     reload: () => { void loadMessages(id); void loadConversations(); },
     retryList: () => { void loadConversations(); },
   };

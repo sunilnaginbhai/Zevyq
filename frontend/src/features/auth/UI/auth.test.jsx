@@ -10,7 +10,9 @@ import { authApi } from '../Hooks/session.js';
 import chatReducer from '../../chat/State/chat.slice.js';
 import { chatApi } from '../../chat/Hooks/chat.session.js';
 
-vi.mock('../../chat/Hooks/chat.session.js', () => ({ chatApi: { conversations: vi.fn(), messages: vi.fn(), send: vi.fn() } }));
+vi.mock('../../chat/Hooks/chat.session.js', () => ({ chatApi: {
+  conversations: vi.fn(), projects: vi.fn(), messages: vi.fn(), send: vi.fn(),
+} }));
 
 vi.mock('../Hooks/session.js', () => ({
   initializeSession: vi.fn(),
@@ -33,6 +35,7 @@ function setup(path = '/login', authenticated = false) {
 beforeEach(() => {
   vi.resetAllMocks();
   chatApi.conversations.mockResolvedValue([]);
+  chatApi.projects.mockResolvedValue([]);
   chatApi.messages.mockResolvedValue([]);
   window.localStorage.clear();
   window.sessionStorage.clear();
@@ -63,6 +66,22 @@ describe('authentication UI', () => {
     await user.keyboard('{Escape}');
     expect(trigger).toHaveFocus();
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('changes theme from the profile menu without opening the centered settings dialog', async () => {
+    const { user } = setup('/chat', true);
+    await user.click(screen.getByRole('button', { name: 'Open profile menu' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Appearance' }));
+    expect(screen.getByRole('group', { name: 'Theme options' })).toBeVisible();
+    expect(screen.queryByRole('dialog', { name: 'Settings' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('menuitemradio', { name: 'Dark' }));
+
+    await waitFor(() => {
+      expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+      expect(window.localStorage.getItem('zevyq-theme')).toBe('dark');
+    });
+    expect(screen.queryByRole('dialog', { name: 'Settings' })).not.toBeInTheDocument();
   });
 
   it('redirects protected pages to login and supports password visibility', async () => {

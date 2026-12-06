@@ -1,4 +1,4 @@
-# Zevyq authentication API
+# Zevyq backend API
 
 JavaScript ESM, Express, MongoDB/Mongoose, bcrypt, and JWT. Run `npm install` from
 the project root, copy `.env.example` to `.env`, configure MongoDB and distinct
@@ -142,6 +142,43 @@ Missing bearer token: `401`:
 ```json
 {"success":false,"message":"Authentication required","errors":[]}
 ```
+
+## Projects and conversations
+
+Project and conversation endpoints require `Authorization: Bearer <accessToken>`.
+Each project and conversation is scoped to its owner.
+
+### Projects
+
+`POST /api/v1/project` creates a project from `{"name":"Website"}` and returns
+`201`. Names are trimmed, limited to 80 characters, and unique per user without
+regard to capitalization. Duplicate names return `409`.
+
+`GET /api/v1/project` lists the signed in user's projects.
+`PATCH /api/v1/project/:projectId` renames an owned project with the same name
+rules. `DELETE /api/v1/project/:projectId` deletes the project but keeps its
+conversations, which become regular chats.
+
+### Organizing conversations
+
+`POST /api/v1/conversation` accepts an optional `projectId` when creating a
+conversation. The project must belong to the signed in user. The response stream
+identifies the conversation and includes its `projectId`.
+
+`GET /api/v1/conversation` includes each conversation's optional `project`
+reference. To move or ungroup an owned conversation, send
+`PATCH /api/v1/conversation/:conversationId/project` with a project ID or `null`:
+
+```json
+{"projectId":"507f1f77bcf86cd799439011"}
+```
+
+```json
+{"projectId":null}
+```
+
+An unowned conversation or project returns `404`. Moving a chat does not change
+its messages.
 
 ## Other failures
 

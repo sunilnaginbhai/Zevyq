@@ -9,7 +9,10 @@ import authReducer, { sessionReceived, sessionCleared } from '../../auth/State/a
 import chatReducer from '../State/chat.slice.js';
 import { chatApi } from '../Hooks/chat.session.js';
 
-vi.mock('../Hooks/chat.session.js', () => ({ chatApi: { conversations: vi.fn(), messages: vi.fn(), send: vi.fn() } }));
+vi.mock('../Hooks/chat.session.js', () => ({ chatApi: {
+  conversations: vi.fn(), projects: vi.fn(), createProject: vi.fn(), renameProject: vi.fn(),
+  deleteProject: vi.fn(), moveConversation: vi.fn(), messages: vi.fn(), send: vi.fn(),
+} }));
 vi.mock('../../auth/Hooks/session.js', () => ({ initializeSession: vi.fn(), authApi: {} }));
 
 function setup(path = '/chat', authenticated = true) {
@@ -23,6 +26,7 @@ function setup(path = '/chat', authenticated = true) {
 beforeEach(() => {
   vi.resetAllMocks();
   chatApi.conversations.mockResolvedValue([]);
+  chatApi.projects.mockResolvedValue([]);
   chatApi.messages.mockResolvedValue([]);
   window.localStorage.clear();
 });
@@ -37,6 +41,27 @@ describe('chat workspace', () => {
   it('keeps the theme control out of the chat header', () => {
     setup();
     expect(within(screen.getByRole('banner')).queryByRole('button', { name: /color theme/i })).not.toBeInTheDocument();
+  });
+
+  it('keeps the composer outside the scrolling conversation', () => {
+    setup();
+    const stage = document.querySelector('.chat-stage');
+    const viewport = document.querySelector('.chat-viewport');
+    const dock = document.querySelector('.chat-composer-dock');
+
+    expect(viewport.parentElement).toBe(stage);
+    expect(dock.parentElement).toBe(stage);
+    expect(viewport.nextElementSibling).toBe(dock);
+  });
+
+  it('copies a conversation link from its three-dot menu', async () => {
+    chatApi.conversations.mockResolvedValue([{ _id: 'saved', title: 'Saved chat' }]);
+    const { user } = setup();
+    await user.click(await screen.findByRole('button', { name: 'Conversation options for Saved chat' }));
+    await user.click(screen.getByRole('button', { name: 'Copy link' }));
+
+    expect(await navigator.clipboard.readText()).toBe(new URL('/chat/saved', window.location.origin).href);
+    expect(screen.getByText('Conversation link copied')).toBeInTheDocument();
   });
 
   it('reserves the composer focus indicator for keyboard navigation', async () => {
@@ -108,5 +133,32 @@ describe('chat workspace', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     const nav = screen.getByRole('navigation', { name: 'Previous chats' });
     expect(await within(nav).findByText('Your conversations will appear here.')).toBeVisible();
+  });
+
+  it('creates projects, lists their conversations, and moves chats between project and regular history', async () => {
+    chatApi.projects.mockResolvedValue([{ _id: 'project', name: 'Research' }]);
+    chatApi.conversations.mockResolvedValue([{ _id: 'saved', title: 'Saved chat', project: 'project' }]);
+    chatApi.moveConversation.mockResolvedValue({});
+    chatApi.send.mockImplementation(({ onConversation }) => {
+      onConversation({ id: 'created', title: 'Created in project', projectId: 'project' });
+      return Promise.resolve();
+    });
+    chatApi.createProject.mockResolvedValue({ _id: 'another-project', name: 'New idea' });
+    const { user } = setup();
+    expect(await screen.findByRole('link', { name: 'Saved chat' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Conversation options for Saved chat' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Move Saved chat to project' }), '');
+    await waitFor(() => expect(chatApi.moveConversation).toHaveBeenCalledWith('saved', null));
+    const projectDetails = screen.getByText('Research', { selector: 'summary' }).closest('details');
+    await user.click(within(projectDetails).getByRole('button', { name: 'New chat' }));
+    await user.type(screen.getByRole('textbox', { name: 'Message Zevyq' }), 'A project question');
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(chatApi.send).toHaveBeenCalledWith(expect.objectContaining({ projectId: 'project' })));
+
+    await user.click(screen.getByRole('button', { name: 'Create project' }));
+    await user.type(screen.getByRole('textbox', { name: 'New project name' }), 'New idea');
+    await user.click(screen.getByRole('button', { name: 'Create', exact: true }));
+    expect(await screen.findByText('New idea', { selector: 'summary' })).toBeVisible();
+    expect(chatApi.createProject).toHaveBeenCalledWith('New idea');
   });
 });

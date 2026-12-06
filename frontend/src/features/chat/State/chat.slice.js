@@ -3,6 +3,7 @@ import { sessionCleared, sessionReceived } from '../../auth/State/auth.slice.js'
 
 const initialState = {
   owner: null, conversations: [], messages: {}, requests: {}, errors: {},
+  projects: [], projectStatus: 'idle', projectRequest: null, projectError: null,
   listStatus: 'idle', listRequest: null, listError: null, stream: null,
 };
 
@@ -22,6 +23,45 @@ const chatSlice = createSlice({
     listFailed(state, { payload }) {
       if (state.listRequest !== payload.requestId) return;
       state.listStatus = 'error'; state.listError = payload.error;
+    },
+    projectsRequested(state, { payload }) {
+      state.projectRequest = payload; state.projectStatus = 'loading'; state.projectError = null;
+    },
+    projectsReceived(state, { payload }) {
+      if (state.projectRequest !== payload.requestId) return;
+      state.projects = payload.projects;
+      state.projectStatus = 'ready';
+    },
+    projectsFailed(state, { payload }) {
+      if (state.projectRequest !== payload.requestId) return;
+      state.projectStatus = 'error'; state.projectError = payload.error;
+    },
+    projectCreated(state, { payload }) {
+      if (state.owner !== payload.ownerId) return;
+      state.projects = [...state.projects.filter(({ id }) => id !== payload.project.id), payload.project];
+      state.projectError = null;
+    },
+    projectUpdated(state, { payload }) {
+      if (state.owner !== payload.ownerId) return;
+      state.projects = state.projects.map((project) => project.id === payload.project.id ? payload.project : project);
+      state.projectError = null;
+    },
+    projectDeleted(state, { payload }) {
+      if (state.owner !== payload.ownerId) return;
+      state.projects = state.projects.filter(({ id }) => id !== payload.id);
+      state.conversations = state.conversations.map((conversation) =>
+        conversation.projectId === payload.id ? { ...conversation, projectId: null } : conversation);
+      state.projectError = null;
+    },
+    conversationProjectChanged(state, { payload }) {
+      if (state.owner !== payload.ownerId) return;
+      state.conversations = state.conversations.map((conversation) =>
+        conversation.id === payload.id ? { ...conversation, projectId: payload.projectId } : conversation);
+      state.projectError = null;
+    },
+    projectOperationFailed(state, { payload }) {
+      if (state.owner !== payload.ownerId) return;
+      state.projectError = payload.error;
     },
     messagesRequested(state, { payload }) {
       state.requests[payload.id] = payload.requestId; delete state.errors[payload.id];
@@ -83,6 +123,8 @@ const chatSlice = createSlice({
 
 export const {
   listRequested, listReceived, listFailed, messagesRequested, messagesReceived, messagesFailed,
+  projectsRequested, projectsReceived, projectsFailed, projectCreated, projectUpdated, projectDeleted,
+  conversationProjectChanged, projectOperationFailed,
   streamStarted, conversationCreated, chunkReceived, streamFinished, newChatStarted,
 } = chatSlice.actions;
 export default chatSlice.reducer;

@@ -15,4 +15,7 @@ export const sendMessageValidator = [
     body('conversation')
         .optional({ values: 'null' })
         .isMongoId().withMessage('Conversation must be a valid id'),
+    body('projectId')
+        .optional({ values: 'null' })
+        .isMongoId().withMessage('Project must be a valid id'),
 ];

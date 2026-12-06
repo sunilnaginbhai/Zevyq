@@ -25,8 +25,13 @@ export function errorHandler(error, _req, res, _next) {
     errors = error.errors;
   } else if (error.code === 11000) {
     status = 409;
-    message = 'An account with this email already exists';
-    errors = [{ field: 'email', message }];
+    if (error.keyPattern?.normalizedName) {
+      message = 'A project with this name already exists';
+      errors = [{ field: 'name', message }];
+    } else {
+      message = 'An account with this email already exists';
+      errors = [{ field: 'email', message }];
+    }
   } else if (error.name === 'CastError') {
     status = 400;
     message = 'Invalid value';

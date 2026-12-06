@@ -1,13 +1,20 @@
 import { AppError } from '../utils/AppError.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { generateTitle } from '../services/ai/ai-title.services.js';
-import { createConversation, findConversationByIdAndUser, findConversationsByUser } from '../DAO/conversation.dao.js';
+import {
+    createConversation,
+    findConversationByIdAndUser,
+    findConversationsByUser,
+    updateConversationProject,
+} from '../DAO/conversation.dao.js';
+import { findProjectByIdAndUser } from '../DAO/project.dao.js';
 import { findMessagesByConversation, createMessage } from '../DAO/message.dao.js';
 import model from '../services/ai/main.service.js';
 import { HumanMessage, AIMessage } from 'langchain';
 
 export async function handelMessage(req, res, next) {
     const { content, conversation: conversationId } = req.body;
+    const { projectId } = req.body;
     const user = req.user;
 
     let conversation = null;
@@ -16,9 +23,11 @@ export async function handelMessage(req, res, next) {
         /**
          * create a new conversation if it doesn't exist
          */
+        if (projectId && !(await findProjectByIdAndUser(projectId, user.id))) {
+            return next(new AppError(404, 'Project not found'));
+        }
         const title = await generateTitle(content);
-
-        conversation = await createConversation({ user: user.id, title });
+        conversation = await createConversation({ user: user.id, title, ...(projectId ? { project: projectId } : {}) });
 
     } else {
         conversation = await findConversationByIdAndUser(conversationId, user.id);
@@ -59,7 +68,8 @@ export async function handelMessage(req, res, next) {
 
     res.write(`data: ${JSON.stringify({
         conversationId: conversation.id,
-        title: conversation.title
+        title: conversation.title,
+        projectId: conversation.project?.toString() || null,
     })}\n\n`);
 
 
@@ -118,4 +128,18 @@ export async function getMessagesByConversation(req, res, next) {
     const messages = await findMessagesByConversation(conversation.id);
 
     return sendSuccess(res, 200, 'Messages fetched successfully', { messages });
+}
+
+export async function moveConversationToProject(req, res, next) {
+    const { conversationId } = req.params;
+    const { projectId } = req.body;
+    const userId = req.user.id;
+
+    if (projectId && !(await findProjectByIdAndUser(projectId, userId))) {
+        return next(new AppError(404, 'Project not found'));
+    }
+
+    const conversation = await updateConversationProject(conversationId, userId, projectId);
+    if (!conversation) return next(new AppError(404, 'Conversation not found'));
+    return sendSuccess(res, 200, 'Conversation moved successfully', { conversation });
 }

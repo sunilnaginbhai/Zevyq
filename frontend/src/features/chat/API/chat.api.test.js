@@ -10,7 +10,7 @@ function response(parts, headers = { 'content-type': 'text/event-stream' }) {
 
 function setup(fetchImpl) {
   const dependencies = {
-    client: { get: vi.fn() }, getAccessToken: vi.fn(() => 'current-token'),
+    client: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() }, getAccessToken: vi.fn(() => 'current-token'),
     refreshSession: vi.fn(), onExpired: vi.fn(), fetchImpl,
   };
   return { api: createChatApi(dependencies), ...dependencies };
@@ -18,16 +18,32 @@ function setup(fetchImpl) {
 
 describe('chat API', () => {
   it('decodes split SSE events, CRLF boundaries, Unicode, and structured text chunks', async () => {
-    const bytes = new TextEncoder().encode('data: {"conversationId":"one","title":"A thought"}\r\n\r\ndata: {"chunk":"Hello 🌍"}\n\ndata: {"chunk":[{"type":"text","text":"!"}]}\n\n');
+    const bytes = new TextEncoder().encode('data: {"conversationId":"one","title":"A thought","projectId":"project"}\r\n\r\ndata: {"chunk":"Hello 🌍"}\n\ndata: {"chunk":[{"type":"text","text":"!"}]}\n\n');
     const fetchImpl = vi.fn().mockResolvedValue(response(Array.from(bytes, (byte) => new Uint8Array([byte]))));
     const { api } = setup(fetchImpl);
     const onConversation = vi.fn();
     const onChunk = vi.fn();
     await api.send({ content: 'Hi', onConversation, onChunk });
-    expect(onConversation).toHaveBeenCalledWith({ id: 'one', title: 'A thought' });
+    expect(onConversation).toHaveBeenCalledWith({ id: 'one', title: 'A thought', projectId: 'project' });
     expect(onChunk.mock.calls.map(([chunk]) => chunk).join('')).toBe('Hello 🌍!');
     expect(JSON.parse(fetchImpl.mock.calls[0][1].body)).toEqual({ content: 'Hi' });
     expect(fetchImpl.mock.calls[0][1].headers.Authorization).toBe('Bearer current-token');
+  });
+
+  it('creates new chats in their selected project and uses the project API base URL', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(response(['data: {"conversationId":"one","title":"A thought","projectId":"project"}\n\ndata: {"chunk":"Done"}\n\n']));
+    const { api, client } = setup(fetchImpl);
+    await api.send({ content: 'Hi', projectId: 'project', onConversation: vi.fn(), onChunk: vi.fn() });
+    client.get.mockResolvedValue({ data: { data: { projects: [] } } });
+    client.post.mockResolvedValue({ data: { data: { project: { id: 'project' } } } });
+    client.patch.mockResolvedValue({ data: { data: { conversation: { id: 'conversation' } } } });
+    await api.projects();
+    await api.createProject('My project');
+    await api.moveConversation('conversation', null);
+    expect(JSON.parse(fetchImpl.mock.calls[0][1].body)).toEqual({ content: 'Hi', projectId: 'project' });
+    expect(client.get).toHaveBeenCalledWith('/', { baseURL: '/api/v1/project', signal: undefined });
+    expect(client.post).toHaveBeenCalledWith('/', { name: 'My project' }, { baseURL: '/api/v1/project' });
+    expect(client.patch).toHaveBeenCalledWith('/conversation/project', { projectId: null }, { baseURL: '/api/v1/conversation' });
   });
 
   it('refreshes once on 401 before retrying with the new token and existing conversation', async () => {

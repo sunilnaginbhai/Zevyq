@@ -1,13 +1,15 @@
-import { ChevronUp, LogOut, Settings, Sun, RefreshCw, X } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { Check, ChevronUp, LogOut, Settings, Sun, RefreshCw, X } from 'lucide-react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { useAccount } from '../../Hooks/useAuth.js';
-import { ThemeControl } from './PageShell.jsx';
+import { getStoredTheme, setTheme, subscribeTheme, themeOptions } from './PageShell.jsx';
 import { ErrorMessage, Spinner } from './Feedback.jsx';
 
 export function AccountControls({ compact = false }) {
   const { user, pending, error, notice, logout, reloadProfile } = useAccount();
+  const theme = useSyncExternalStore(subscribeTheme, getStoredTheme);
   const [open, setOpen] = useState(false);
   const [settings, setSettings] = useState(null);
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
   const dialogRef = useRef(null);
@@ -17,7 +19,7 @@ export function AccountControls({ compact = false }) {
   const name = user.name || user.email?.split('@')[0] || 'Your account';
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) { setAppearanceOpen(false); return; }
     menuRef.current?.querySelector('[role="menuitem"]')?.focus();
     const dismiss = (event) => { if (!rootRef.current?.contains(event.target)) setOpen(false); };
     document.addEventListener('pointerdown', dismiss);
@@ -28,7 +30,7 @@ export function AccountControls({ compact = false }) {
     if (!settings) return;
     const dialog = dialogRef.current;
     dialog.showModal();
-    dialog.querySelector(settings === 'appearance' ? '.theme-trigger' : '[aria-label="Close settings"]')?.focus();
+    dialog.querySelector('[aria-label="Close settings"]')?.focus();
   }, [settings]);
 
   function closeSettings() {
@@ -47,9 +49,9 @@ export function AccountControls({ compact = false }) {
       { duration: 200, easing: 'ease-out' }).finished.then(finish, finish);
   }
 
-  function showSettings(section) { setOpen(false); setSettings(section); }
+  function showSettings() { setOpen(false); setAppearanceOpen(false); setSettings('account'); }
   function menuKeys(event) {
-    const items = [...menuRef.current.querySelectorAll('[role="menuitem"]')];
+    const items = [...menuRef.current.querySelectorAll('[role="menuitem"], [role="menuitemradio"]')];
     const index = items.indexOf(document.activeElement);
     const next = event.key === 'ArrowDown' ? (index + 1) % items.length
       : event.key === 'ArrowUp' ? (index - 1 + items.length) % items.length
@@ -62,7 +64,7 @@ export function AccountControls({ compact = false }) {
     onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
     <button ref={triggerRef} className="chat-profile-trigger" type="button" aria-label="Open profile menu"
       aria-haspopup="menu" aria-expanded={open} aria-controls={menuId} title={compact ? name : undefined}
-      onClick={() => setOpen(!open)} onKeyDown={(event) => {
+      onClick={() => { setOpen(!open); setAppearanceOpen(false); }} onKeyDown={(event) => {
         if (['ArrowDown', 'ArrowUp'].includes(event.key)) { event.preventDefault(); setOpen(true); }
       }}>
       <span className="chat-avatar" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
@@ -70,8 +72,15 @@ export function AccountControls({ compact = false }) {
     </button>
     <div ref={menuRef} id={menuId} role="menu" aria-label="Profile" className="chat-profile-menu" hidden={!open} aria-hidden={!open} onKeyDown={menuKeys}>
       <div className="chat-menu-identity" role="presentation"><strong>{name}</strong><span>{user.email}</span></div>
-      <button role="menuitem" tabIndex={-1} onClick={() => showSettings('account')}><Settings size={18} aria-hidden="true" />Settings</button>
-      <button role="menuitem" tabIndex={-1} onClick={() => showSettings('appearance')}><Sun size={18} aria-hidden="true" />Appearance</button>
+      <button role="menuitem" tabIndex={-1} aria-expanded={appearanceOpen}
+        onClick={() => setAppearanceOpen((value) => !value)}><Sun size={18} aria-hidden="true" />Appearance</button>
+      {appearanceOpen && <div className="chat-appearance-options" role="group" aria-label="Theme options">
+        {themeOptions.map(({ value, label }) => <button key={value} type="button" role="menuitemradio" tabIndex={-1}
+          aria-checked={theme === value} onClick={() => setTheme(value)}>
+          {label}{theme === value && <Check size={16} aria-hidden="true" />}
+        </button>)}
+      </div>}
+      <button role="menuitem" tabIndex={-1} onClick={showSettings}><Settings size={18} aria-hidden="true" />Settings</button>
       <div className="chat-menu-divider" role="separator" />
       <button role="menuitem" tabIndex={-1} disabled={Boolean(pending)} onClick={logout}>
         {pending === 'logout' ? <Spinner /> : <LogOut size={18} aria-hidden="true" />}{pending === 'logout' ? 'Signing out' : 'Sign out'}
@@ -96,9 +105,6 @@ export function AccountControls({ compact = false }) {
           <button className="text-link chat-settings-refresh" disabled={Boolean(pending)} onClick={reloadProfile}>
             {pending === 'profile' ? <Spinner /> : <RefreshCw size={16} aria-hidden="true" />}{pending === 'profile' ? 'Refreshing' : 'Refresh details'}</button>
           {notice && <p role="status" className="chat-settings-notice">{notice}</p>}
-        </section>
-        <section className="chat-settings-section chat-settings-appearance" aria-labelledby={`${titleId}-appearance`}>
-          <div><h3 id={`${titleId}-appearance`}>Appearance</h3><p>Choose a theme for this device</p></div><ThemeControl />
         </section>
         {error && <ErrorMessage>{error}</ErrorMessage>}
         <footer className="chat-settings-footer"><span>Signed in to Zevyq</span><button className="button-secondary" disabled={Boolean(pending)} onClick={logout}>
