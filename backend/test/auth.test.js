@@ -18,6 +18,9 @@ before(async () => {
   process.env.MONGODB_URI = database.getUri('zevyq_test');
   process.env.ACCESS_TOKEN_SECRET = randomBytes(48).toString('hex');
   process.env.REFRESH_TOKEN_SECRET = randomBytes(48).toString('hex');
+  // The app initializes chat configuration even when only auth routes are tested.
+  process.env.GROQ_Qwen_API_KEY = 'test-only';
+  process.env.GROQ_API_KEY_openAi = 'test-only';
   ({ default: app } = await import('../src/app.js'));
   const db = await import('../src/config/db.js');
   disconnectDB = db.disconnectDB;
