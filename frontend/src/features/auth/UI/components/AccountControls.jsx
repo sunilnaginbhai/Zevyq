@@ -19,7 +19,7 @@ export function AccountControls({ compact = false }) {
   const name = user.name || user.email?.split('@')[0] || 'Your account';
 
   useEffect(() => {
-    if (!open) { setAppearanceOpen(false); return; }
+    if (!open) return;
     menuRef.current?.querySelector('[role="menuitem"]')?.focus();
     const dismiss = (event) => { if (!rootRef.current?.contains(event.target)) setOpen(false); };
     document.addEventListener('pointerdown', dismiss);
@@ -65,7 +65,7 @@ export function AccountControls({ compact = false }) {
     <button ref={triggerRef} className="chat-profile-trigger" type="button" aria-label="Open profile menu"
       aria-haspopup="menu" aria-expanded={open} aria-controls={menuId} title={compact ? name : undefined}
       onClick={() => { setOpen(!open); setAppearanceOpen(false); }} onKeyDown={(event) => {
-        if (['ArrowDown', 'ArrowUp'].includes(event.key)) { event.preventDefault(); setOpen(true); }
+        if (['ArrowDown', 'ArrowUp'].includes(event.key)) { event.preventDefault(); setAppearanceOpen(false); setOpen(true); }
       }}>
       <span className="chat-avatar" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
       {!compact && <><span className="chat-profile-text"><span>{name}</span><span>Personal account</span></span><ChevronUp size={16} aria-hidden="true" /></>}
