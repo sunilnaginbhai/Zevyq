@@ -1,8 +1,6 @@
 # Zevyq
 
-**Intelligence without limits.**
-
-A calm AI chat workspace with registration, login, rotating sessions, a protected
+Zevyq is an AI chat workspace with registration, login, rotating sessions, a protected
 account page, projects for organizing conversations, and streamed replies. Open
 **Chat** from your account at `/chat`; saved conversations have their own
 `/chat/:conversationId` URLs.
@@ -26,6 +24,12 @@ Open **http://127.0.0.1:5173**. The API listens on port **5001** (avoiding macOS
 hostname while testing; switching between localhost and 127.0.0.1 changes cookies.
 Do not commit `.env` or use the same signing secret for both token types.
 
+## How chat handles failures
+
+The [conversation tests](./backend/test/conversation.test.js) exercise the actual HTTP stream with a simulated model. They check that the client receives a readable error when generation fails after headers have been sent. They also check that a different account cannot read or continue a conversation.
+
+Run `npm test` from the root to exercise both workspaces. The backend tests use a temporary MongoDB instance, so the first run may download a MongoDB binary.
+
 ## Architecture
 
 ```text
@@ -36,7 +40,7 @@ backend/src/
   validators/   express-validator rules
   utils/        JWT, response helpers, AppError
   types/        shared JavaScript JSDoc domain/response contracts
-  services/     reserved for future third-party integrations
+  services/ai/  reply generation and conversation titles
 
 frontend/src/
   app/          application routing and Redux store
